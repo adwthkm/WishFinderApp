@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "631415800126",
+    "firebase_url": "https://wish-finder-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "wish-finder",
+    "storage_bucket": "wish-finder.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:631415800126:android:6c9f5d1b42824dcbb86c6f",
+        "android_client_info": {
+          "package_name": "com.akm.wishfinder"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKGVy1nB8vF6CaQ7fvzotf-OJj0bW-WwY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

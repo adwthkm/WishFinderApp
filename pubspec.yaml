@@ -1,0 +1,56 @@
+name: wish_finder
+description: WISH FINDER - Birthdays, Wishes, Friends, Gifts, Memories
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^3.12.1
+  firebase_auth: ^5.5.1
+  cloud_firestore: ^5.6.5
+  firebase_crashlytics: ^4.3.4
+  firebase_app_check: ^0.3.1
+
+  # App features & utilities
+  audioplayers: ^6.1.0
+  flutter_local_notifications: ^17.2.3
+  font_awesome_flutter: ^11.0.0
+  image_picker: ^1.1.2
+  package_info_plus: ^8.1.0
+  share_plus: ^10.1.4
+  shared_preferences: ^2.3.2
+  timezone: ^0.9.4
+  url_launcher: ^6.3.1
+
+  # QR code to add friends (18+ only)
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^6.0.2
+
+  # Custom / local packages
+  material_ui: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^5.0.0
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo.png
+    - assets/images/app_icon.png
+    - assets/badges/
+    - assets/music/
+    - assets/songs/
