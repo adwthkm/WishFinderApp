@@ -85,6 +85,16 @@ class ProfileLockService extends ChangeNotifier {
     return (s.isNotEmpty && u.username == s) ? Gate.key : Gate.hidden;
   }
 
+  /// Is [u]'s profile picture (and banner) hidden from the signed-in person?
+  /// Only when the owner (an adult) locked the profile AND chose to hide the picture,
+  /// and the viewer is a stranger: not the owner, not a friend, not an admin, and has not entered the key.
+  bool photoHidden(AppUser u) {
+    if (store.user == null || !u.hidePhoto) return false;
+    if (!(u.lockName || u.lockId)) return false;
+    if (_admin || u.username == store.me.username || store.isFriend(u.username) || _unlocked.contains(u.username)) return false;
+    return true;
+  }
+
   /// null = the key is right (the profile is opened), otherwise the text to show.
   Future<String?> verify(String username, String input) async {
     final k = input.trim().toUpperCase();

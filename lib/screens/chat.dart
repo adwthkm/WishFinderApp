@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../actions.dart';
+import '../chat_fx.dart';
+import '../clock.dart';
 import '../features.dart';
 import '../hidden_items.dart';
 import '../minor.dart';
@@ -85,33 +87,29 @@ class _Sel extends StatelessWidget {
 
 /// A message bubble: the text, and below it the DATE and TIME (in-app country time).
 /// My own bubbles use the colour bought in the Shop. A flag next to a received message reports it.
-Widget _textBubble(BuildContext context, {required bool mine, required String text, required DateTime time, String? header, bool tick = false, VoidCallback? onReport}) {
+Widget _textBubble(BuildContext context, {required bool mine, required String text, required DateTime time, String? header, bool tick = false, VoidCallback? onReport, AppUser? sender}) {
+  final skin = bubbleGradientOf(sender, mine); // the SENDER's bubble colour (everybody sees it)
+  final on = skin != null;
+  final fresh = clock.now.difference(time).inSeconds.abs() < 20;
   final bubble = Container(
     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
     margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-    decoration: BoxDecoration(
-      gradient: mine ? shop.bubbleGradient : null,
-      color: mine ? null : Colors.white,
-      borderRadius: BorderRadius.circular(18),
-    ),
+    decoration: BoxDecoration(gradient: skin, color: on ? null : Colors.white, borderRadius: BorderRadius.circular(18)),
     child: Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
-      if (header != null) Text(header, style: ts(11, w: FontWeight.w800, c: C.cyanDark)),
-      Text(text, style: ts(15, c: mine ? Colors.white : C.ink)),
+      if (header != null) Text(header, style: ts(11, w: FontWeight.w800, c: on ? Colors.white : C.cyanDark)),
+      Text(text, style: ts(15, c: on ? Colors.white : C.ink)),
       const SizedBox(height: 2),
-      Text('${dateTimeText(time)}${tick ? ' ✓' : ''}', style: ts(10, c: mine ? Colors.white70 : C.sub)),
+      Text('${dateTimeText(time)}${tick ? ' ✓' : ''}', style: ts(10, c: on ? Colors.white70 : C.sub)),
     ]),
   );
+  final fx = sender?.chatFx ?? '';
+  final shown = fx.isEmpty ? bubble : ChatFxWrap(fx: fx, mine: mine, fresh: fresh, child: bubble);
   return Align(
     alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
     child: Row(mainAxisSize: MainAxisSize.min, children: [
-      bubble,
-      if (onReport != null)
-        InkWell(
-          onTap: onReport,
-          borderRadius: BorderRadius.circular(14),
-          child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.flag_outlined, size: 17, color: C.sub)),
-        ),
+      shown,
+      if (onReport != null) InkWell(onTap: onReport, borderRadius: BorderRadius.circular(14), child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.flag_outlined, size: 17, color: C.sub))),
     ]),
   );
 }
@@ -337,6 +335,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   text: m.text,
                                   time: m.time,
                                   tick: mine,
+                                  sender: mine ? store.me : u,
                                   onReport: mine ? null : () => reportContent(context, kind: 'message', against: m.from, refId: m.id, preview: m.text),
                                 );
                               }
@@ -507,6 +506,7 @@ class _RoomChatScreenState extends State<RoomChatScreen> {
                             text: m.text,
                             time: m.time,
                             header: mine ? null : '${sender?.name ?? m.from}${m.from == r.admin ? ' · Admin' : ''}',
+                            sender: mine ? store.me : sender,
                             onReport: mine ? null : () => reportContent(context, kind: 'room', against: m.from, refId: m.id, preview: m.text),
                           ),
                         );

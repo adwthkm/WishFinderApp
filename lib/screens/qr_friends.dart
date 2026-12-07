@@ -158,7 +158,7 @@ class _QrFriendsScreenState extends State<QrFriendsScreen> {
         if (store.user == null) return const SizedBox.shrink();
         if (store.iAmMinor) return _locked();
         return Scaffold(
-          appBar: AppBar(title: const Text('QR Code')),
+          appBar: AppBar(title: const Text('QR CODE')),
           body: ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 28), children: [
             PillTabs<int>(
               items: const [

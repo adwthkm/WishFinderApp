@@ -507,7 +507,9 @@ mixin _RewardsPart on _SocialPart {
     if (t == null) return 'User not found.';
     if (!canContact(t)) return 'You cannot contact this user.';
     if (t.username == me.username) return 'You cannot send a Gift to yourself.';
-    if (me.coins < g.cost) return 'Not enough Coins.';
+    final coupon = shop.owns('gift_coupon');
+    final cost = coupon ? (g.cost * 0.8).round() : g.cost;
+    if (me.coins < cost) return 'Not enough Coins.';
     if (giftsSentToday(to) >= kMaxGiftsPerUserPerDay) {
       return 'You can only send $kMaxGiftsPerUserPerDay gifts to one user a day.';
     }
@@ -525,16 +527,17 @@ mixin _RewardsPart on _SocialPart {
         ]
       });
       // 2) Now charge the Coins and count it (only these fields are written).
-      me.coins -= g.cost;
+      me.coins -= cost;
       _dt.giftsTo[to] = giftsSentToday(to) + 1;
       _syncDaily();
       if (g.wishBonus > 0) _addWishes(me, g.wishBonus);
       me.giftsSentTotal += 1;
       _patchMe({
-        'coins': FieldValue.increment(-g.cost),
+        'coins': FieldValue.increment(-cost),
         if (g.wishBonus > 0) ..._seasonFields(g.wishBonus),
         'giftsSentTotal': FieldValue.increment(1),
       });
+      if (coupon) shop.consume('gift_coupon', 1);
       t.giftsReceivedCounts[g.name] = (t.giftsReceivedCounts[g.name] ?? 0) + 1;
       _fire(
         _db.collection('users').doc(to).update(<Object, Object?>{

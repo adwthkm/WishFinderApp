@@ -28,7 +28,8 @@ Future<void> showKeyHelp(BuildContext context, {required bool forViewer}) => sho
                     '• This keeps people from looking at profiles they were not invited to see.'
                 : 'Every user has a private key of 5 different letters (A–Z). Only you can see it (Settings → Controls and Limits → Lock my profile → View my key).\n\n'
                     '• When someone searches your USERNAME or USER ID, they must type your key before your profile opens. You choose which of the two needs the key — or both.\n'
-                    '• Friends never need a key.\n'
+                    '• Adults can also HIDE their profile picture: strangers do not see it anywhere (also not in the rankings) until they enter the key.\n'
+                    '• The lock is only for strangers. Friends always see your profile and your picture, everywhere.\n'
                     '• Share your key only with people you trust. It never changes.\n'
                     '• While a lock is ON, your profile is left out of friend suggestions. You still appear in Explore on your birthday (that is a separate setting).\n'
                     '• Accounts under $kAdultAge have both locks ON, and cannot turn them off until they turn $kAdultAge.',
@@ -139,6 +140,39 @@ class LockProfileScreen extends StatelessWidget {
         ),
       );
 
+  /// After the first lock is turned ON, an adult is asked whether the profile picture should be hidden too.
+  Future<bool?> _askHidePhoto(BuildContext context) => showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: const Text('Hide your profile picture too?'),
+          content: Text('If you say YES, nobody who is not your friend can see your profile picture (also not in the rankings) until they enter your key. Your friends always see it, everywhere.\n\nYou can change this later on this page.', style: ts(13.5, c: C.sub, w: FontWeight.w600)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('NO, KEEP IT VISIBLE')),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('YES, HIDE IT')),
+          ],
+        ),
+      );
+
+  Future<void> _setLock(BuildContext context, {required bool name, required bool value}) async {
+    final me = store.me;
+    final wasLocked = me.lockName || me.lockId;
+    store.update(() {
+      if (name) {
+        me.lockName = value;
+      } else {
+        me.lockId = value;
+      }
+    });
+    final nowLocked = me.lockName || me.lockId;
+    if (!nowLocked && me.hidePhoto) {
+      store.update(() => me.hidePhoto = false); // without a lock there is nothing to hide behind
+    }
+    if (!wasLocked && nowLocked && !me.hidePhoto && context.mounted) {
+      final yes = await _askHidePhoto(context);
+      if (yes == true) store.update(() => me.hidePhoto = true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Lock my profile'), actions: [
@@ -148,6 +182,7 @@ class LockProfileScreen extends StatelessWidget {
           if (store.user == null) return const SizedBox.shrink();
           final me = store.me;
           final minor = store.iAmMinor;
+          final locked = minor || me.lockName || me.lockId;
           return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 28), children: [
             Container(
               padding: const EdgeInsets.all(16),
@@ -155,7 +190,7 @@ class LockProfileScreen extends StatelessWidget {
               child: Row(children: [
                 const Text('🔐', style: TextStyle(fontSize: 34)),
                 const SizedBox(width: 12),
-                Expanded(child: Text('People who search your username or User ID must type your 5-letter key before your profile opens.', style: ts(13, c: Colors.white, w: FontWeight.w700))),
+                Expanded(child: Text('People who search your username or User ID must type your 5-letter key before your profile opens. Friends never need it.', style: ts(13, c: Colors.white, w: FontWeight.w700))),
               ]),
             ),
             const SizedBox(height: 12),
@@ -170,14 +205,21 @@ class LockProfileScreen extends StatelessWidget {
                   Expanded(child: Text('Both locks are ON for accounts under $kAdultAge and cannot be turned off until you turn $kAdultAge.', style: ts(12.5, c: const Color(0xFF7A4A00), w: FontWeight.w700))),
                 ]),
               ),
-            _switch('When my USERNAME is entered', minor ? 'ON — locked until $kAdultAge' : (me.lockName ? 'ON — the key is needed' : 'OFF — anyone can open my profile this way'), minor ? true : me.lockName, minor ? null : (v) => store.update(() => me.lockName = v)),
-            _switch('When my USER ID is entered', minor ? 'ON — locked until $kAdultAge' : (me.lockId ? 'ON — the key is needed' : 'OFF — anyone can open my profile this way'), minor ? true : me.lockId, minor ? null : (v) => store.update(() => me.lockId = v)),
+            _switch('When my USERNAME is entered', minor ? 'ON — locked until $kAdultAge' : (me.lockName ? 'ON — the key is needed' : 'OFF — anyone can open my profile this way'), minor ? true : me.lockName, minor ? null : (v) => _setLock(context, name: true, value: v)),
+            _switch('When my USER ID is entered', minor ? 'ON — locked until $kAdultAge' : (me.lockId ? 'ON — the key is needed' : 'OFF — anyone can open my profile this way'), minor ? true : me.lockId, minor ? null : (v) => _setLock(context, name: false, value: v)),
+            if (!minor)
+              _switch(
+                'Hide my profile picture from strangers',
+                !locked ? 'Turn on a lock above first' : (me.hidePhoto ? 'ON — strangers see no picture (also not in the rankings) until they enter the key' : 'OFF — everybody can see my picture'),
+                me.hidePhoto && locked,
+                locked ? (v) => store.update(() => me.hidePhoto = v) : null,
+              ),
             GlassCard(
               margin: const EdgeInsets.only(bottom: 14),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Icon(Icons.info_outline_rounded, color: C.cyanDark, size: 20),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Friends never need the key. While a lock is ON, your profile is left out of friend suggestions. You still appear in Explore on your birthday (a separate setting).', style: ts(12, c: C.sub, w: FontWeight.w600))),
+                Expanded(child: Text('The lock is only for strangers. Friends always see your profile and your picture, everywhere. While a lock is ON, your profile is left out of friend suggestions. You still appear in Explore on your birthday (a separate setting).', style: ts(12, c: C.sub, w: FontWeight.w600))),
               ]),
             ),
             GradBtn('VIEW MY KEY', icon: Icons.key_rounded, height: 52, fontSize: 16, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ViewKeyScreen()))),

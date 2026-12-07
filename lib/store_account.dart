@@ -257,6 +257,8 @@ mixin _AccountPart on _StoreBase {
       );
       u.gender = p.gender; // locked forever
       u.nationality = p.nationality; // locked forever
+      u.showOnline = false; // new accounts start with Online Status OFF
+      u.showInSuggestions = !isMinorDob(p.dob); // under 18: OFF until 18
       u.lockName = isMinorDob(p.dob); // accounts under 18 start with both locks ON
       u.lockId = isMinorDob(p.dob);
       try {

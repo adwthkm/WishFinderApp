@@ -828,9 +828,11 @@ mixin _SocialPart on _StoreBase {
 
   List<ActivityItem> get myActivity => activity.where((a) => a.owner == me.username).toList()..sort((a, b) => b.time.compareTo(a.time));
 
-  /// [ref] says what the notification points at. `by` names the real sender.
   void _notify(String to, String cat, String title, String body, {String? ref}) {
     if (user == null) return;
+    // a person who turned notifications off gets none (reward notes are kept for their History)
+    final target = users[to];
+    if (target != null && !target.notificationsOn && cat != 'Rewards') return;
     final n = AppNotification(to: to, category: cat, title: title, body: body, time: clock.nowStamp, ref: ref ?? '');
     _fire(
         _db.collection('notifications').add({

@@ -8,6 +8,7 @@ import 'theme.dart';
 import 'features.dart';
 import 'ui_alert.dart';
 import 'shop_look.dart';
+import 'profile_lock.dart';
 
 export 'ui_alert.dart';
 
@@ -216,16 +217,17 @@ class Avatar extends StatelessWidget {
   const Avatar(this.u, {super.key, this.size = 56});
   @override
   Widget build(BuildContext context) {
-    final bytes = _avatarOf(u);
+    final hidden = profileLock.photoHidden(u);
+    final bytes = hidden ? null : _avatarOf(u);
     return Container(
       width: size,
       height: size,
       padding: EdgeInsets.all(u.avFrame.isEmpty ? 3.0 : (size * 0.07 < 4 ? 4.0 : size * 0.07)),
       decoration: BoxDecoration(shape: BoxShape.circle, gradient: frameGradient(u.avFrame) ?? C.heroGrad, boxShadow: frameGlow(u.avFrame, size)),
       child: CircleAvatar(
-        backgroundColor: Color(u.color),
+        backgroundColor: hidden ? const Color(0xFFD9DEEA) : Color(u.color),
         backgroundImage: bytes == null ? null : MemoryImage(bytes),
-        child: bytes != null ? null : Text(u.emoji, style: TextStyle(fontSize: size * 0.42)),
+        child: hidden ? Icon(Icons.lock_rounded, size: size * 0.4, color: Colors.white) : (bytes != null ? null : Text(u.emoji, style: TextStyle(fontSize: size * 0.42))),
       ),
     );
   }
@@ -343,8 +345,9 @@ class NameWithTick extends StatelessWidget {
     final fx = nameFxColors(u.nameFx);
     final tag = tagEmoji(u.nameTag);
     final text = '${prefix ?? ''}${u.name}${suffix ?? ''}';
+    final f = applyNameFont(style, u.nameFont); // the font changes only the NAME
     final Widget name = fx == null
-        ? Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)
+        ? Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: f)
         : ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (r) => LinearGradient(
@@ -355,7 +358,7 @@ class NameWithTick extends StatelessWidget {
                           ]
                         : fx)
                 .createShader(r),
-            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style.copyWith(color: Colors.white)),
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: f.copyWith(color: Colors.white)),
           );
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -524,14 +527,16 @@ class _ProfileBannerState extends State<ProfileBanner> {
               _bytes = null; // a damaged banner is simply not shown
             }
           }
+          final bu = store.user == null ? null : (widget.username == store.me.username ? store.me : store.users[widget.username]);
+          final hideImg = bu != null && profileLock.photoHidden(bu);
           return Container(
             width: double.infinity,
             padding: widget.padding,
             decoration: BoxDecoration(
-              gradient: C.heroGrad,
+              gradient: (bu == null ? null : headerGradient(bu.headerTheme)) ?? C.heroGrad,
               borderRadius: BorderRadius.circular(widget.radius),
               boxShadow: widget.shadow,
-              image: _bytes == null
+              image: (_bytes == null || hideImg)
                   ? null
                   : DecorationImage(
                       image: MemoryImage(_bytes!),

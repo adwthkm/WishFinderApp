@@ -6,8 +6,9 @@ import '../refer_service.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'profile.dart';
 
-/// INVITE & EARN: share your random code, enter a friend's code (once).
+/// INVITE & EARN: share your random code, enter a friend's code (once), see who used your code.
 class InviteScreen extends StatefulWidget {
   const InviteScreen({super.key});
   @override
@@ -19,6 +20,7 @@ class _InviteScreenState extends State<InviteScreen> {
   String? code;
   bool redeemed = false, busy = false, loading = true, codeFailed = false;
   int invited = 0;
+  List<String> people = [];
   String? error;
 
   @override
@@ -43,12 +45,15 @@ class _InviteScreenState extends State<InviteScreen> {
     }
     final r = await hasRedeemed();
     final n = await invitedCount();
+    final l = await invitedList();
+    await store.ensureUsers(l); // so their names and photos can be shown
     if (!mounted) return;
     setState(() {
       code = c;
       codeFailed = failed;
       redeemed = r;
-      invited = n;
+      invited = n < l.length ? l.length : n;
+      people = l;
       loading = false;
     });
   }
@@ -80,6 +85,54 @@ class _InviteScreenState extends State<InviteScreen> {
           CircleAvatar(radius: 13, backgroundColor: C.pink, child: Text(n, style: ts(13, w: FontWeight.w900, c: Colors.white))),
           const SizedBox(width: 10),
           Expanded(child: Text(t, style: ts(13.5, w: FontWeight.w600))),
+        ]),
+      );
+
+  /// How many people used MY code, and who they are.
+  Widget _usedCard() => GlassCard(
+        gradient: const LinearGradient(colors: [
+          Color(0xFFE4F8FF),
+          Color(0xFFFFEAF5)
+        ]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(
+              width: 58,
+              height: 58,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(gradient: C.pinkGrad, borderRadius: BorderRadius.circular(18)),
+              child: loading ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white)) : Text(invited > 99 ? '99+' : '$invited', style: ts(24, w: FontWeight.w900, c: Colors.white)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(loading ? 'Counting…' : (invited == 1 ? '1 user used your code' : '$invited users used your code'), style: ts(16.5, w: FontWeight.w900)),
+                Text(invited == 0 ? 'Share your code to invite your first friend.' : 'You earned $kReferBonus Coins for each of them (up to $kReferMaxRewarded people).', style: ts(12, c: C.sub, w: FontWeight.w600)),
+              ]),
+            ),
+          ]),
+          if (people.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('People who used your code', style: ts(13, w: FontWeight.w800, c: C.sub)),
+            const SizedBox(height: 8),
+            for (final name in people.take(30))
+              Builder(builder: (context) {
+                final u = store.users[name];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: u == null ? null : () => push(context, UserProfileScreen(name)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(children: [
+                      if (u != null) Avatar(u, size: 38) else const CircleAvatar(radius: 19, child: Icon(Icons.person)),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(u == null ? '@$name' : '${u.name}  ·  @$name', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(13.5, w: FontWeight.w700))),
+                    ]),
+                  ),
+                );
+              }),
+            if (people.length > 30) Text('and ${people.length - 30} more…', style: ts(12, c: C.sub, w: FontWeight.w700)),
+          ],
         ]),
       );
 
@@ -143,6 +196,8 @@ class _InviteScreenState extends State<InviteScreen> {
           ]),
         ),
         const SizedBox(height: 14),
+        _usedCard(),
+        const SizedBox(height: 14),
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('How it works', style: ts(17, w: FontWeight.w900)),
@@ -150,12 +205,6 @@ class _InviteScreenState extends State<InviteScreen> {
             _step('1', 'Share your code or link with a friend.'),
             _step('2', 'They sign up and enter your code (once).'),
             _step('3', 'You both get $kReferBonus Coins instantly.'),
-            const SizedBox(height: 6),
-            Row(children: [
-              const Icon(Icons.people_alt_rounded, color: C.cyanDark, size: 20),
-              const SizedBox(width: 8),
-              Text(loading ? 'Counting…' : 'You invited $invited friend${invited == 1 ? '' : 's'}', style: ts(14, w: FontWeight.w800, c: C.cyanDark)),
-            ]),
           ]),
         ),
         const SizedBox(height: 14),

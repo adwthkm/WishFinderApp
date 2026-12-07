@@ -2,287 +2,11 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import 'error_reporter.dart';
-
+import 'shop_items.dart';
 import 'shop_look.dart';
 import 'store.dart';
-import 'theme.dart';
 
-/// kind: streak, boost, bubble, chatbg, emoji, card, frame, namefx, tag
-class ShopItem {
-  final String id, kind, value, emoji, name, desc;
-  final int cost;
-  final Map<String, int> gives; // what is added to the inventory when bought (empty = this item itself, once)
-  final List<int>? colorInts;
-  final bool consumable;
-  const ShopItem(this.id, this.kind, this.value, this.emoji, this.name, this.desc, this.cost, {this.gives = const {}, this.colorInts, this.consumable = false});
-
-  Map<String, int> get grant => gives.isEmpty
-      ? {
-          id: 1
-        }
-      : gives;
-
-  /// The colours shown on the small preview.
-  List<Color>? get colors {
-    List<int>? c = colorInts;
-    if (c == null && kind == 'frame') c = kFrameColors[value];
-    if (c == null && kind == 'namefx') c = kNameFx[value];
-    return c == null
-        ? null
-        : [
-            for (final v in c) Color(v)
-          ];
-  }
-}
-
-const List<ShopItem> kShopItems = [
-  // ---- Streak savers
-  ShopItem('streak_freeze', 'streak', '', '❄️', 'Streak Freeze', 'Saves your streak when you miss one day. Used automatically, then gone.', 200, consumable: true),
-  ShopItem('freeze_pack', 'streak', '', '🧊', 'Freeze Pack ×3', 'Three Streak Freezes at a lower price.', 500,
-      gives: {
-        'streak_freeze': 3
-      },
-      consumable: true),
-  ShopItem('freeze_mega', 'streak', '', '🏔️', 'Freeze Mega Pack ×7', 'A whole week of safety. Seven Streak Freezes.', 1000,
-      gives: {
-        'streak_freeze': 7
-      },
-      consumable: true),
-  // ---- Boosters
-  ShopItem('task_pass', 'boost', '', '🎟️', 'Task Pass', 'Finish one daily task without doing it (not the login). Helps you unlock the Bonus Spin. Use it on the Daily Tasks page.', 150, consumable: true),
-  ShopItem('pass_pack', 'boost', '', '🎫', 'Task Pass Pack ×3', 'Three Task Passes at a lower price.', 400,
-      gives: {
-        'task_pass': 3
-      },
-      consumable: true),
-  ShopItem('story_boost', 'boost', '', '⏳', 'Story Boost 48h', 'Your next story stays for 48 hours instead of 24. Used automatically when you post.', 100, consumable: true),
-  ShopItem('story_pack', 'boost', '', '⌛', 'Story Boost Pack ×3', 'Three Story Boosts at a lower price.', 250,
-      gives: {
-        'story_boost': 3
-      },
-      consumable: true),
-  // ---- Chat bubbles
-  ShopItem('bubble_ocean', 'bubble', 'ocean', '🌊', 'Ocean bubbles', 'Your sent chat messages in blue-turquoise.', 250, colorInts: [
-    0xFF1AAEF5,
-    0xFF3FE3E8
-  ]),
-  ShopItem('bubble_sunset', 'bubble', 'sunset', '🌅', 'Sunset bubbles', 'Orange-pink sent messages.', 250, colorInts: [
-    0xFFFF8A00,
-    0xFFFF3F9F
-  ]),
-  ShopItem('bubble_mint', 'bubble', 'mint', '🍃', 'Mint bubbles', 'Fresh green sent messages.', 250, colorInts: [
-    0xFF2EC27E,
-    0xFF7CE0B3
-  ]),
-  ShopItem('bubble_violet', 'bubble', 'violet', '🔮', 'Violet bubbles', 'Purple dream sent messages.', 250, colorInts: [
-    0xFF8E5CFF,
-    0xFFB58CFF
-  ]),
-  ShopItem('bubble_rose', 'bubble', 'rose', '🌹', 'Rose bubbles', 'Warm rose-pink sent messages.', 250, colorInts: [
-    0xFFFF3F9F,
-    0xFFFF9AD5
-  ]),
-  ShopItem('bubble_night', 'bubble', 'night', '🌙', 'Midnight bubbles', 'Deep blue sent messages.', 300, colorInts: [
-    0xFF14286B,
-    0xFF6A5BFF
-  ]),
-  ShopItem('bubble_gold', 'bubble', 'gold', '👑', 'Golden bubbles', 'Shiny gold sent messages.', 400, colorInts: [
-    0xFFE0A100,
-    0xFFFFD36B
-  ]),
-  ShopItem('bubble_rainbow', 'bubble', 'rainbow', '🌈', 'Rainbow bubbles', 'All the colours in your sent messages.', 450, colorInts: [
-    0xFFFF3B5C,
-    0xFFFFB300,
-    0xFF2EC27E,
-    0xFF1AAEF5,
-    0xFF8E5CFF
-  ]),
-  // ---- Chat backgrounds
-  ShopItem('chatbg_sky', 'chatbg', 'sky', '☁️', 'Sky background', 'A light blue sky behind your chats.', 300, colorInts: [
-    0xFFE6F8FF,
-    0xFFCDEBFF
-  ]),
-  ShopItem('chatbg_sunset', 'chatbg', 'sunset', '🌇', 'Sunset background', 'A warm peach-pink glow.', 300, colorInts: [
-    0xFFFFE9D6,
-    0xFFFFD0E6
-  ]),
-  ShopItem('chatbg_mint', 'chatbg', 'mint', '🌿', 'Mint background', 'Fresh mint and sky blue.', 300, colorInts: [
-    0xFFE3FBEF,
-    0xFFD3F4FF
-  ]),
-  ShopItem('chatbg_lavender', 'chatbg', 'lavender', '💜', 'Lavender background', 'Soft lavender and pink.', 300, colorInts: [
-    0xFFEEE4FF,
-    0xFFFFE4F4
-  ]),
-  ShopItem('chatbg_blossom', 'chatbg', 'blossom', '🌸', 'Blossom background', 'Cherry blossom pink and cream.', 300, colorInts: [
-    0xFFFFE4F1,
-    0xFFFFF4E0
-  ]),
-  // ---- Emoji packs
-  ShopItem('emoji_party', 'emoji', '', '🥳', 'Party emoji pack', '14 extra party emojis in the chat.', 150),
-  ShopItem('emoji_animals', 'emoji', '', '🦄', 'Animal emoji pack', '14 extra animal emojis in the chat.', 150),
-  ShopItem('emoji_food', 'emoji', '', '🍕', 'Food emoji pack', '14 extra food emojis in the chat.', 150),
-  ShopItem('emoji_love', 'emoji', '', '💖', 'Love emoji pack', '14 extra heart and love emojis in the chat.', 150),
-  ShopItem('emoji_space', 'emoji', '', '🚀', 'Space emoji pack', '14 extra space emojis in the chat.', 150),
-  ShopItem('emoji_sports', 'emoji', '', '⚽', 'Sports emoji pack', '14 extra sports emojis in the chat.', 150),
-  // ---- Card themes
-  ShopItem('card_gold', 'card', 'gold', '✨', 'Golden card', 'A golden look for your Memory and Friendversary cards.', 200, colorInts: [
-    0xFFE0A100,
-    0xFFFFD36B,
-    0xFFFF9F1A
-  ]),
-  ShopItem('card_galaxy', 'card', 'galaxy', '🌌', 'Galaxy card', 'A deep-space look for your cards.', 200, colorInts: [
-    0xFF14286B,
-    0xFF6A5BFF,
-    0xFFB58CFF
-  ]),
-  ShopItem('card_candy', 'card', 'candy', '🍬', 'Candy card', 'Soft pastel colours for your cards.', 200, colorInts: [
-    0xFFFF9AD5,
-    0xFFFFB8DE,
-    0xFF9BE7FF
-  ]),
-  ShopItem('card_ocean', 'card', 'ocean', '🐬', 'Ocean card', 'Blue and green sea colours for your cards.', 200, colorInts: [
-    0xFF1AAEF5,
-    0xFF3FE3E8,
-    0xFF2EC27E
-  ]),
-  ShopItem('card_rose', 'card', 'rose', '🌷', 'Rose card', 'Romantic rose tones for your cards.', 200, colorInts: [
-    0xFFFF3F9F,
-    0xFFFF9AD5,
-    0xFFFFD1EA
-  ]),
-  ShopItem('card_forest', 'card', 'forest', '🌲', 'Forest card', 'Calm greens for your cards.', 200, colorInts: [
-    0xFF2EC27E,
-    0xFF1B8F5A,
-    0xFF7CE0B3
-  ]),
-  ShopItem('card_sunset', 'card', 'sunset', '🌄', 'Sunset card', 'Orange, pink and violet for your cards.', 200, colorInts: [
-    0xFFFF8A00,
-    0xFFFF3F9F,
-    0xFF8E5CFF
-  ]),
-  // ---- Avatar frames (everybody sees them)
-  ShopItem('frame_hearts', 'frame', 'hearts', '💗', 'Hearts frame', 'A pink ring around your photo.', 350),
-  ShopItem('frame_ice', 'frame', 'ice', '🧊', 'Ice frame', 'A frosty blue ring around your photo.', 400),
-  ShopItem('frame_neon', 'frame', 'neon', '🟢', 'Neon frame', 'A glowing neon ring around your photo.', 400),
-  ShopItem('frame_fire', 'frame', 'fire', '🔥', 'Fire frame', 'A blazing ring around your photo.', 450),
-  ShopItem('frame_gold', 'frame', 'gold', '🥇', 'Gold frame', 'A shiny gold ring around your photo.', 500),
-  ShopItem('frame_rainbow', 'frame', 'rainbow', '🌈', 'Rainbow frame', 'All the colours around your photo.', 600),
-  // ---- Name styles (everybody sees them)
-  ShopItem('namefx_pink', 'namefx', 'pink', '🎀', 'Pink name', 'Your name in sweet pink.', 250),
-  ShopItem('namefx_ocean', 'namefx', 'ocean', '🌊', 'Ocean name', 'Your name in sea blue.', 250),
-  ShopItem('namefx_violet', 'namefx', 'violet', '🔮', 'Violet name', 'Your name in violet-pink.', 250),
-  ShopItem('namefx_gold', 'namefx', 'gold', '🏅', 'Gold name', 'Your name in shining gold.', 350),
-  ShopItem('namefx_rainbow', 'namefx', 'rainbow', '🌈', 'Rainbow name', 'Your name in all the colours.', 450),
-  // ---- Name tags (a small emoji after your name)
-  ShopItem('tag_star', 'tag', 'star', '⭐', 'Star tag', 'A ⭐ after your name.', 100),
-  ShopItem('tag_fire', 'tag', 'fire', '🔥', 'Fire tag', 'A 🔥 after your name.', 100),
-  ShopItem('tag_cake', 'tag', 'cake', '🎂', 'Cake tag', 'A 🎂 after your name.', 150),
-  ShopItem('tag_heart', 'tag', 'heart', '💖', 'Heart tag', 'A 💖 after your name.', 150),
-  ShopItem('tag_rocket', 'tag', 'rocket', '🚀', 'Rocket tag', 'A 🚀 after your name.', 200),
-  ShopItem('tag_rainbow', 'tag', 'rainbow', '🌈', 'Rainbow tag', 'A 🌈 after your name.', 250),
-  ShopItem('tag_crown', 'tag', 'crown', '👑', 'Crown tag', 'A 👑 after your name.', 300),
-  ShopItem('tag_gem', 'tag', 'gem', '💎', 'Gem tag', 'A 💎 after your name.', 500),
-];
-
-const Map<String, List<String>> kEmojiPacks = {
-  'emoji_party': [
-    '🥳',
-    '🎉',
-    '🎊',
-    '🎈',
-    '🎁',
-    '🪅',
-    '🎂',
-    '🍰',
-    '🥂',
-    '🍾',
-    '🎆',
-    '🎇',
-    '✨',
-    '🪩'
-  ],
-  'emoji_animals': [
-    '🐶',
-    '🐱',
-    '🐼',
-    '🦊',
-    '🦁',
-    '🐯',
-    '🐸',
-    '🐵',
-    '🦄',
-    '🐨',
-    '🐰',
-    '🐻',
-    '🦋',
-    '🐢'
-  ],
-  'emoji_food': [
-    '🍕',
-    '🍔',
-    '🍟',
-    '🍣',
-    '🍩',
-    '🍦',
-    '🍫',
-    '🍓',
-    '🍉',
-    '🥑',
-    '🌮',
-    '🍿',
-    '☕',
-    '🧁'
-  ],
-  'emoji_love': [
-    '❤️',
-    '💖',
-    '💕',
-    '💘',
-    '💝',
-    '😍',
-    '🥰',
-    '😘',
-    '💌',
-    '💋',
-    '🌹',
-    '💐',
-    '🫶',
-    '💞'
-  ],
-  'emoji_space': [
-    '🚀',
-    '🌙',
-    '⭐',
-    '🌟',
-    '🪐',
-    '🌍',
-    '☄️',
-    '👽',
-    '🛸',
-    '🌌',
-    '🔭',
-    '🌠',
-    '☀️',
-    '🛰️'
-  ],
-  'emoji_sports': [
-    '⚽',
-    '🏀',
-    '🏏',
-    '🎾',
-    '🏐',
-    '🏈',
-    '🥇',
-    '🏆',
-    '🏸',
-    '🏓',
-    '🥊',
-    '⛳',
-    '🎯',
-    '🚴'
-  ],
-};
+export 'shop_items.dart';
 
 class _ShopErr implements Exception {
   final String msg;
@@ -292,18 +16,26 @@ class _ShopErr implements Exception {
 final ShopService shop = ShopService();
 
 /// What the player owns (document `inventory/<username>`) and which look is switched on.
-/// Frames, name styles and name tags are also saved in the public profile (avFrame, nameFx, nameTag),
-/// because other people have to see them.
+/// Looks that OTHER people see (frame, name colour, name font, tag, profile colours, bubble colour,
+/// message animation) are also saved in the public profile, because other people have to see them.
+/// Chat background, emoji packs and card themes are only for the owner and stay in the inventory.
 class ShopService extends ChangeNotifier {
   ShopService() {
     store.addListener(_onStore);
     _onStore();
   }
 
-  static const Set<String> _publicKinds = {
+  /// Kinds that are saved in the public profile.
+  static const Set<String> publicKinds = {
     'frame',
     'namefx',
-    'tag'
+    'tag',
+    'font',
+    'header',
+    'about',
+    'showcase',
+    'bubble',
+    'chatfx'
   };
 
   final _db = FirebaseFirestore.instance;
@@ -355,7 +87,7 @@ class ShopService extends ChangeNotifier {
     }
   }
 
-  /// Uses [n] of a consumable item (a Task Pass, a Story Boost ...). Returns false when there are not enough.
+  /// Uses [n] of a consumable item (a Task Pass, a Story Boost, a Gift Coupon ...). Returns false when there are not enough.
   bool consume(String key, int n) {
     final u = store.user?.username;
     if (u == null || n <= 0) return false;
@@ -415,15 +147,37 @@ class ShopService extends ChangeNotifier {
   Future<void> equip(String kind, String value) async {
     final u = store.user?.username;
     if (u == null) return;
-    if (_publicKinds.contains(kind)) {
+    if (publicKinds.contains(kind)) {
       store.update(() {
         final me = store.me;
-        if (kind == 'frame') {
-          me.avFrame = value;
-        } else if (kind == 'namefx') {
-          me.nameFx = value;
-        } else {
-          me.nameTag = value;
+        switch (kind) {
+          case 'frame':
+            me.avFrame = value;
+            break;
+          case 'namefx':
+            me.nameFx = value;
+            break;
+          case 'tag':
+            me.nameTag = value;
+            break;
+          case 'font':
+            me.nameFont = value;
+            break;
+          case 'header':
+            me.headerTheme = value;
+            break;
+          case 'about':
+            me.aboutTheme = value;
+            break;
+          case 'showcase':
+            me.showcaseTheme = value;
+            break;
+          case 'bubble':
+            me.bubbleSkin = value;
+            break;
+          case 'chatfx':
+            me.chatFx = value;
+            break;
         }
       });
       notifyListeners();
@@ -460,17 +214,21 @@ class ShopService extends ChangeNotifier {
         return me.nameFx == it.value;
       case 'tag':
         return me.nameTag == it.value;
+      case 'font':
+        return me.nameFont == it.value;
+      case 'header':
+        return me.headerTheme == it.value;
+      case 'about':
+        return me.aboutTheme == it.value;
+      case 'showcase':
+        return me.showcaseTheme == it.value;
+      case 'bubble':
+        return me.bubbleSkin == it.value;
+      case 'chatfx':
+        return me.chatFx == it.value;
       default:
         return style[it.kind] == it.value;
     }
-  }
-
-  /// The gradient of MY sent chat bubbles.
-  LinearGradient get bubbleGradient {
-    final it = _itemOf('bubble', style['bubble'] ?? '');
-    final c = it?.colors;
-    if (it != null && c != null && owns(it.id)) return LinearGradient(colors: c);
-    return C.pinkGrad;
   }
 
   /// The background of my chat screens, or null for the normal look.
@@ -491,4 +249,7 @@ class ShopService extends ChangeNotifier {
         for (final e in kEmojiPacks.entries)
           if (owns(e.key)) ...e.value
       ];
+
+  /// The sent-bubble colour of the signed-in player (kept for older code).
+  Gradient? get bubbleGradient => store.user == null ? null : bubbleSkinGradient(store.me.bubbleSkin);
 }

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../actions.dart';
 import '../audio_service.dart';
-import '../extra_links.dart';
 import '../features.dart';
 import '../mailbox_service.dart';
 import '../minor.dart';
@@ -185,6 +184,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ]),
                 ),
               ),
+              if (!store.me.notificationsOn)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: C.sub.withAlpha(25), borderRadius: BorderRadius.circular(14)),
+                    child: Text('Notifications are turned OFF in Settings → Privacy. You get no new alerts.', style: ts(12, c: C.sub, w: FontWeight.w700)),
+                  ),
+                ),
               SizedBox(
                 height: 48,
                 child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
@@ -330,7 +339,8 @@ class SettingsScreen extends StatelessWidget {
         ),
       );
 
-  Widget _switchCard(String title, String sub, bool value, ValueChanged<bool> onChanged) => GlassCard(
+  /// A switch card. With [onChanged] null the switch is greyed out.
+  Widget _switchCard(String title, String sub, bool value, ValueChanged<bool>? onChanged) => GlassCard(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         child: SwitchListTile(
@@ -396,7 +406,8 @@ class SettingsScreen extends StatelessWidget {
         body: Live((c) {
           final me = store.me;
           final isAdmin = me.authUid == kAdminUid;
-          final locked = store.iAmMinor || me.lockName || me.lockId;
+          final minor = store.iAmMinor;
+          final locked = minor || me.lockName || me.lockId;
           return ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 28), children: [
             // ---------------- GENERAL ----------------
             _title('General'),
@@ -432,35 +443,16 @@ class SettingsScreen extends StatelessWidget {
             ),
             // ---------------- PRIVACY ----------------
             _title('Privacy'),
-            GlassCard(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Row(children: [
-                const Icon(Icons.chat_bubble_outline_rounded, color: C.cyanDark),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Messages', style: ts(15, w: FontWeight.w800)),
-                    Text(store.iAmMinor ? 'Chat unlocks when you turn $kAdultAge. Wishes, Gifts and Games from friends still work.' : 'Only your friends can send you messages. Chat is open between two people aged $kAdultAge or older.', style: ts(12, c: C.sub)),
-                  ]),
-                ),
-              ]),
-            ),
-            GlassCard(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Row(children: [
-                const Icon(Icons.notifications_active_outlined, color: C.cyanDark),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Phone alerts', style: ts(15, w: FontWeight.w800)),
-                    Text('You get an alert for new messages, wishes, gifts, stories and game invitations while the app is open or running in the background. Allow notifications in your phone settings.', style: ts(12, c: C.sub)),
-                  ]),
-                ),
-              ]),
-            ),
+            _switchCard('Notifications', me.notificationsOn ? 'ON – you get alerts for messages, wishes, gifts, stories and games' : 'OFF – you will not get any alerts or new notifications', me.notificationsOn, (v) => store.update(() => me.notificationsOn = v)),
             _switchCard('Online Status', me.showOnline ? 'ON – friends can see when you are online' : 'OFF – your status is hidden', me.showOnline, (v) => store.update(() => me.showOnline = v)),
             _switchCard('Show my birth year', me.showBirthYear ? 'ON – others see your birthday with the year' : 'OFF – others see only the day and month', me.showBirthYear, (v) => store.update(() => me.showBirthYear = v)),
             _switchCard('Show my birthday in Explore', me.exploreVisible ? 'ON – on your birthday, everyone can find you in Search → Explore' : 'OFF – you will not appear in Explore', me.exploreVisible, (v) => store.update(() => me.exploreVisible = v)),
+            _switchCard(
+              "Show my profile in others' Friend Suggestions",
+              minor ? 'OFF – available when you turn $kAdultAge' : (me.showInSuggestions ? 'ON – other people may be suggested to add you' : 'OFF – you are not suggested to others'),
+              minor ? false : me.showInSuggestions,
+              minor ? null : (v) => store.update(() => me.showInSuggestions = v),
+            ),
             if (isAdmin) _switchCard('Hide About, Wish Gallery & Wishlist', me.adminHideSections ? 'ON – other users cannot see these 3 sections on your profile' : 'OFF – other users can see them', me.adminHideSections, (v) => store.update(() => me.adminHideSections = v)),
             // ---------------- CONTROLS AND LIMITS ----------------
             _title('Controls and Limits'),
@@ -483,9 +475,8 @@ class SettingsScreen extends StatelessWidget {
             _link(context, Icons.support_agent, 'Contact Support', () => showContactDialog(context), sub: kOfficialEmail),
             // ---------------- ABOUT US ----------------
             _title('About Us'),
-            _link(context, Icons.info_outline_rounded, 'About Wish Finder', () => push(context, const AboutWishFinderScreen()), sub: 'Links, policies and credits'),
+            _link(context, Icons.info_outline_rounded, 'About Wish Finder', () => push(context, const AboutWishFinderScreen()), sub: 'Links, policies, copyright and credits'),
             _link(context, Icons.system_update_rounded, 'About Updates', () => push(context, const AboutUpdatesScreen()), sub: 'Version, updates and release notes'),
-            _link(context, Icons.copyright_rounded, 'Copyright', () => openLink(context, kUrlCopyright), sub: 'Copyright and content rights'),
             // ---------------- ACCOUNT ----------------
             _title('Account'),
             _link(context, Icons.manage_accounts_rounded, 'Email & Password', () => push(context, const EmailPasswordScreen()), sub: store.currentEmail),
@@ -600,11 +591,19 @@ class FaqScreen extends StatelessWidget {
       ),
       (
         'What changes if I am under 18?',
-        'Accounts under 18 have some limits until the 18th birthday: no free-text chat and no Wish Rooms (Wish and Gift cards, Games and Stories from friends still work), an emoji avatar instead of a phone photo or banner, text and colour Stories only, no social links, website or Place on the profile, no QR code, and the profile is always protected by a 5-letter key (people must type it to open the profile from Search). The limits are lifted automatically on your 18th birthday. You can read them in Settings → Controls and Limits.'
+        'Accounts under 18 have some limits until the 18th birthday: no free-text chat and no Wish Rooms (Wish and Gift cards, Games and Stories from friends still work), an emoji avatar instead of a phone photo or banner, text and colour Stories only, no social links, website or Place on the profile, no QR code, no friend suggestions, and the profile is always protected by a 5-letter key (people must type it to open the profile from Search). The limits are lifted automatically on your 18th birthday. You can read them in Settings → Controls and Limits.'
       ),
       (
         'What is "Lock my profile"?',
-        'Every user has a private 5-letter key. In Settings → Controls and Limits → Lock my profile you choose whether people who search your username, your User ID, or both must type that key before your profile opens. Friends never need the key. You can see your key with VIEW MY KEY. While a lock is ON you are left out of friend suggestions, but you still appear in Explore on your birthday. Accounts under 18 have both locks ON and cannot turn them off.'
+        'Every user has a private 5-letter key. In Settings → Controls and Limits → Lock my profile you choose whether people who search your username, your User ID, or both must type that key before your profile opens. Adults can also hide their profile picture from strangers (also in the rankings) until the key is entered. Friends never need the key and always see your profile and picture. You can see your key with VIEW MY KEY. While a lock is ON you are left out of friend suggestions, but you still appear in Explore on your birthday. Accounts under 18 have both locks ON and cannot turn them off.'
+      ),
+      (
+        'What is "Show my profile in others\' Friend Suggestions"?',
+        'It is in Settings → Privacy. When it is ON, other people may see you in their Find Friends list. When it is OFF, you are never suggested. Accounts under 18 have it OFF until they turn 18.'
+      ),
+      (
+        'Can I turn notifications off?',
+        'Yes. In Settings → Privacy, turn Notifications OFF. You then get no phone alerts and no new notifications. Your Mailbox rewards still arrive.'
       ),
       (
         'What are Stories?',
@@ -631,6 +630,10 @@ class FaqScreen extends StatelessWidget {
         'When you finish EVERY daily task, you unlock one Bonus Spin for the day. Spin the wheel and win 50, 100, 150, 200, 250, 500 or even 1000 Coins. The small prizes come up more often than the big ones. Your prize arrives in your Mailbox.'
       ),
       (
+        'What is the Shop?',
+        'Open SHOP in the side menu and slide through its pages: Boosters (Streak Freeze, Task Pass, Story Boost, Gift Coupon), Fonts for your name, Name colours and tags, Avatar frames, Profile colours (header, About and Showcase), Chat looks (bubble colours, message animations, backgrounds, emoji packs) and Card themes. Everything is bought with Coins. Press USE to switch an item on. The My items page lists what you own. The real-money section is locked for now.'
+      ),
+      (
         'How do I delete messages?',
         'Press and hold any item in a chat (a message, a game invitation, a story card, a Wish or a Gift card) to select it, tap more to select several or use "Select all", then tap the bin. "Delete for me" hides them only for you. "Delete for everyone" removes your own messages from the last 48 hours for both of you.'
       ),
@@ -652,7 +655,7 @@ class FaqScreen extends StatelessWidget {
       ),
       (
         'How does Invite & Earn work?',
-        'Open INVITE & EARN in the side menu. Share your code (8 letters and numbers) or link. When a friend enters your code, you both get 200 Coins in your Mailbox. You can enter another person\'s code only once, but you can invite as many people as you like.'
+        'Open INVITE & EARN in the side menu. Share your code (8 letters and numbers) or link. When a friend enters your code, you both get 200 Coins in your Mailbox. The page shows how many users used your code and who they are. You can enter another person\'s code only once, but you can invite as many people as you like.'
       ),
       (
         'Why can I not add a website link?',

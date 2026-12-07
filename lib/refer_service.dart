@@ -1,8 +1,6 @@
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'clock.dart';
-import 'error_reporter.dart';
-import 'mailbox_service.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -37,7 +35,7 @@ Future<String> myInviteCode() async {
       if ((await tx.get(ref)).exists) return false;
       tx.set(ref, {
         'owner': me.username,
-        'time': clock.nowStamp.toIso8601String()
+        'time': clock.now.toIso8601String()
       });
       return true;
     });
@@ -53,8 +51,7 @@ String inviteMessage(AppUser u, String code) => 'Join me on WISH FINDER 🎂 —
 Future<bool> hasRedeemed() async {
   try {
     return (await _db.collection('referrals').doc(store.me.username).get()).exists;
-  } catch (e, s) {
-    reportError(e, s, where: 'invite: redeemed check');
+  } catch (_) {
     return false;
   }
 }
@@ -63,80 +60,64 @@ Future<int> invitedCount() async {
   try {
     final r = await _db.collection('referrals').where('referrer', isEqualTo: store.me.username).count().get();
     return r.count ?? 0;
-  } catch (e, s) {
-    reportError(e, s, where: 'invite: count');
+  } catch (_) {
     return 0;
   }
 }
 
-/// Enter another person's code. Allowed ONCE per account. Both bonuses arrive
-/// as Mailbox letters (claimed there), never as direct Coin changes.
+/// The people who entered MY invite code (up to 100 usernames; accounts that were deleted are left out).
+Future<List<String>> invitedList() async {
+  try {
+    final r = await _db.collection('referrals').where('referrer', isEqualTo: store.me.username).limit(100).get();
+    return [
+      for (final d in r.docs)
+        if (d.data()['deleted'] != true) d.id,
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// Enter another person's code. Allowed ONCE per account.
 Future<String?> redeemInvite(String raw) async {
   final me = store.me;
   final code = raw.trim().toUpperCase().replaceAll(' ', '');
   if (!RegExp(r'^[A-Z0-9]{8}$').hasMatch(code)) return 'That code is not valid. It has 8 letters and numbers.';
   final mine = _db.collection('referrals').doc(me.username);
   try {
-    if (!await clock.ensure()) return 'Please check your internet connection.';
     if ((await mine.get()).exists) return 'You have already used an invite code.';
     final d = await _db.collection('referralCodes').doc(code).get();
     final referrer = d.data()?['owner'] as String?;
     if (referrer == null) return 'No account has that code.';
     if (referrer == me.username) return 'You cannot use your own code.';
-    final owner = await store.fetchUser(referrer);
-    if (owner == null) return 'No account has that code.';
     final counted = (await _db.collection('referrals').where('referrer', isEqualTo: referrer).count().get()).count ?? 0;
     final rewardReferrer = counted < kReferMaxRewarded;
     final ok = await _db.runTransaction<bool>((tx) async {
       if ((await tx.get(mine)).exists) return false;
       tx.set(mine, {
         'referrer': referrer,
-        'time': clock.nowStamp.toIso8601String(),
+        'time': clock.now.toIso8601String(),
         'rewarded': rewardReferrer
       });
       return true;
     });
     if (!ok) return 'You have already used an invite code.';
-
-    // my bonus → my Mailbox (one retry, so a hiccup does not lose it)
-    var mineOk = await mailbox.grant(id: 'ref_${me.authUid}', type: 'referral', title: 'Invite bonus 🎁', message: 'You joined with an invite code. Here are $kReferBonus Coins!', coins: kReferBonus, refKey: referrer);
-    if (!mineOk) {
-      mineOk = await mailbox.grant(id: 'ref_${me.authUid}', type: 'referral', title: 'Invite bonus 🎁', message: 'You joined with an invite code. Here are $kReferBonus Coins!', coins: kReferBonus, refKey: referrer);
+    store.update(() => me.coins += kReferBonus);
+    if (rewardReferrer) {
+      await _db.collection('users').doc(referrer).update({
+        'coins': FieldValue.increment(kReferBonus)
+      });
+      final n = AppNotification(
+        to: referrer,
+        category: 'Rewards',
+        title: 'Invite bonus',
+        body: '${me.name} joined with your code — you earned $kReferBonus Coins! 🎉',
+        time: clock.now,
+      );
+      await _db.collection('notifications').add(n.toJson());
     }
-
-    // the code owner's bonus → THEIR Mailbox (a letter created with a fixed id)
-    if (rewardReferrer && owner.authUid.isNotEmpty) {
-      try {
-        await _db.collection('mailbox').doc('refb_${me.authUid}').set({
-          'toUid': owner.authUid,
-          'to': referrer,
-          'type': 'referral_bonus',
-          'title': 'Invite bonus 🎉',
-          'message': '${me.name} joined with your code — you earned $kReferBonus Coins!',
-          'coins': kReferBonus,
-          'from': 'system',
-          'refKey': me.username,
-          'claimed': false,
-          'time': clock.nowStamp.toIso8601String(),
-        });
-        final n = AppNotification(
-          to: referrer,
-          category: 'Rewards',
-          title: 'Invite bonus',
-          body: '${me.name} joined with your code — $kReferBonus Coins are waiting in your Mailbox! 🎉',
-          time: clock.nowStamp,
-        );
-        await _db.collection('notifications').add({
-          ...n.toJson(),
-          'by': me.username
-        });
-      } catch (e, s) {
-        reportError(e, s, where: 'invite: owner bonus');
-      }
-    }
-    return mineOk ? null : 'Your code was accepted, but the bonus could not be created. Please contact support.';
-  } catch (e, s) {
-    reportError(e, s, where: 'redeem invite');
+    return null;
+  } catch (_) {
     return 'Could not apply the code. Please try again.';
   }
 }

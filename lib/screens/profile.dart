@@ -6,6 +6,7 @@ import '../mailbox_service.dart';
 import '../minor.dart';
 import '../models.dart';
 import '../premium_fx.dart';
+import '../shop_look.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../ui_kit.dart';
@@ -187,6 +188,7 @@ class _AboutCard extends StatelessWidget {
     final country = u.nationality.isEmpty ? '' : '${flagFor(u.nationality)} ${u.nationality}';
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+      gradient: softGradient(u.aboutTheme),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text('About', style: ts(20, w: FontWeight.w800)),
@@ -499,6 +501,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _t = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => store.refreshUser(widget.username));
   }
 
   @override

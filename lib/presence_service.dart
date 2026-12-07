@@ -113,12 +113,12 @@ class PresenceService with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_me == null) return;
-    if (s == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed) {
       _foreground = true;
       _write(force: true);
-    } else if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden || s == AppLifecycleState.detached) {
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.detached) {
       _foreground = false;
       _write(force: true); // best effort: the phone may freeze the app first; the time limit covers that
     }

@@ -3,6 +3,7 @@ import '../badges.dart';
 import '../clock.dart';
 import '../models.dart';
 import '../select_kit.dart';
+import '../shop_look.dart';
 import '../store.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -271,9 +272,13 @@ class ShowcaseCard extends StatelessWidget {
   const ShowcaseCard(this.u, {super.key});
   @override
   Widget build(BuildContext context) {
-    final earned = earnedMilestones(u).where((d) => !hiddenFromOthers(u, milestoneKey(d))).toList();
+    final mine = u.username == store.me.username;
+    // the owner sees everything (hidden items are dimmed); other people see only what is not hidden
+    final earned = earnedMilestones(u).where((d) => mine || !hiddenFromOthers(u, milestoneKey(d))).toList();
     final badges = visibleBadgeWidgets(u, size: 66, max: 6);
+    final anyHidden = mine && earned.any((d) => u.showcaseHidden.contains(milestoneKey(d)));
     return GlassCard(
+      gradient: softGradient(u.showcaseTheme),
       onTap: () => push(context, UserShowcaseScreen(u.username)),
       padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -291,17 +296,20 @@ class ShowcaseCard extends StatelessWidget {
           if (earned.isNotEmpty)
             Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
               for (final d in earned.take(10))
-                Container(
-                  width: 54,
-                  height: 54,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: C.pink.withAlpha(30), border: Border.all(color: C.pink.withAlpha(120), width: 1.6)),
-                  child: Text(d.emoji, style: const TextStyle(fontSize: 28)),
+                Opacity(
+                  opacity: (mine && u.showcaseHidden.contains(milestoneKey(d))) ? 0.35 : 1,
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: C.pink.withAlpha(30), border: Border.all(color: C.pink.withAlpha(120), width: 1.6)),
+                    child: Text(d.emoji, style: const TextStyle(fontSize: 28)),
+                  ),
                 ),
             ]),
         ],
         const SizedBox(height: 10),
-        Text('Tap to see the whole collection', style: ts(11.5, c: C.sub, w: FontWeight.w700)),
+        Text(anyHidden ? 'Dimmed items are hidden from other people' : 'Tap to see the whole collection', style: ts(11.5, c: C.sub, w: FontWeight.w700)),
       ]),
     );
   }

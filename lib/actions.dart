@@ -4,6 +4,7 @@ import 'store.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'screens/social.dart';
+import 'shop_service.dart';
 
 /// Go back to the root and switch bottom tab.
 void goTab(BuildContext c, int i) {
@@ -401,14 +402,15 @@ Future<void> openGift(BuildContext context, AppUser to) => showModalBottomSheet<
     );
 
 Future<void> sendGiftFlow(BuildContext context, AppUser to, GiftItem g, {bool closeSheet = false}) async {
-  if (store.me.coins < g.cost) {
+  final cost = shop.owns('gift_coupon') ? (g.cost * 0.8).round() : g.cost;
+  if (store.me.coins < cost) {
     toast(context, 'Not enough Coins. Complete daily tasks to earn more!');
     return;
   }
   final ok = await confirmDialog(
     context,
     title: 'Send ${g.name}?',
-    message: '${g.emoji} ${g.name} costs ${g.cost} Coins.\nSend it to ${to.name}?',
+    message: '${g.emoji} ${g.name} costs $cost Coins${cost < g.cost ? ' (20% off with your Gift Coupon)' : ''}.\nSend it to ${to.name}?',
     confirmLabel: 'Send',
     icon: Icons.card_giftcard_rounded,
   );
@@ -421,7 +423,7 @@ Future<void> sendGiftFlow(BuildContext context, AppUser to, GiftItem g, {bool cl
   if (err != null) {
     snack(m, err);
   } else {
-    _doneRoot(title: 'Gift sent!', message: '${g.name} was delivered to $name.\n-${g.cost} Coins · +${g.wishBonus} Wishes');
+    _doneRoot(title: 'Gift sent!', message: '${g.name} was delivered to $name.\n-$cost Coins · +${g.wishBonus} Wishes');
   }
 }
 

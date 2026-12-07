@@ -63,6 +63,7 @@ class LiveAlerts {
       if (_since != null && n.time.isBefore(_since!)) continue;
       final key = '${n.rawTime.isNotEmpty ? n.rawTime : n.time.toIso8601String()}|${n.title}';
       if (!_seen.add(key)) continue;
+      if (!store.me.notificationsOn) continue; // the player turned notifications off: no phone alert
       _show(n);
     }
   }

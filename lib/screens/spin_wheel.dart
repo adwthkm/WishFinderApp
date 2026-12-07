@@ -279,7 +279,7 @@ class _BonusWheelScreenState extends State<BonusWheelScreen> with SingleTickerPr
                 ),
               ),
               const SizedBox(height: 18),
-              GradBtn(_spinning ? 'SPINNING…' : (spun ? 'SPUN TODAY' : 'SPIN THE WHEEL'), icon: Icons.casino_rounded, height: 56, fontSize: 18, onTap: can && !_spinning ? _spin : null),
+              GradBtn(_spinning ? 'SPINNING…' : (spun ? 'SPIN TODAY' : 'SPIN THE WHEEL'), icon: Icons.casino_rounded, height: 56, fontSize: 18, onTap: can && !_spinning ? _spin : null),
               const SizedBox(height: 18),
               GlassCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

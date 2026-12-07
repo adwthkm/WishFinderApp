@@ -665,6 +665,9 @@ class AppUser {
   /// Cosmetic customization: avatar frame, name effect and name tag.
   String avFrame = '', nameFx = '', nameTag = '';
 
+  bool hidePhoto = false, showInSuggestions = true, notificationsOn = true;
+  String nameFont = '', headerTheme = '', aboutTheme = '', showcaseTheme = '', bubbleSkin = '', chatFx = '';
+
   int get giftsReceivedTotal => giftsReceivedCounts.values.fold(0, (a, b) => a + b);
 
   /// The sortable ranking texts (more Wishes first; on a tie the earlier player first).
@@ -747,6 +750,15 @@ class AppUser {
         'nameLower': name.toLowerCase(),
         'careerRank': careerRankKey,
         'seasonRank': seasonRankKey,
+        'hidePhoto': hidePhoto,
+        'showInSuggestions': showInSuggestions,
+        'notificationsOn': notificationsOn,
+        'nameFont': nameFont,
+        'headerTheme': headerTheme,
+        'aboutTheme': aboutTheme,
+        'showcaseTheme': showcaseTheme,
+        'bubbleSkin': bubbleSkin,
+        'chatFx': chatFx,
       };
 
   static AppUser fromJson(Map<String, dynamic> j) {
@@ -811,6 +823,15 @@ class AppUser {
     u.avFrame = (j['avFrame'] ?? '') as String;
     u.nameFx = (j['nameFx'] ?? '') as String;
     u.nameTag = (j['nameTag'] ?? '') as String;
+    u.hidePhoto = j['hidePhoto'] == true;
+    u.showInSuggestions = j['showInSuggestions'] != false;
+    u.notificationsOn = j['notificationsOn'] != false;
+    u.nameFont = (j['nameFont'] ?? '') as String;
+    u.headerTheme = (j['headerTheme'] ?? '') as String;
+    u.aboutTheme = (j['aboutTheme'] ?? '') as String;
+    u.showcaseTheme = (j['showcaseTheme'] ?? '') as String;
+    u.bubbleSkin = (j['bubbleSkin'] ?? '') as String;
+    u.chatFx = (j['chatFx'] ?? '') as String;
     return u;
   }
 }

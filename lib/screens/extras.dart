@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../clock.dart';
+import '../extra_links.dart';
 import '../models.dart';
 import '../premium_fx.dart';
 import '../store.dart';
@@ -119,6 +120,10 @@ class AppDrawer extends StatelessWidget {
               _item(context, Icons.shopping_cart_rounded, 'SHOP', (nav) => nav.push(MaterialPageRoute(builder: (_) => const ShopScreen())), color: C.pink),
               _item(context, Icons.settings_rounded, 'SETTINGS', (nav) => nav.push(MaterialPageRoute(builder: (_) => const SettingsScreen()))),
             ]),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, MediaQuery.of(context).padding.bottom + 10),
+            child: Text(kCopyrightLine, textAlign: TextAlign.center, style: ts(11, c: C.sub, w: FontWeight.w600)),
           ),
         ]);
       }),

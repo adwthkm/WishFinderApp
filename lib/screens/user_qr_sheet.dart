@@ -9,7 +9,7 @@ import '../widgets.dart';
 /// Shows [u]'s QR code with an ADD FRIEND button. 18+ only (for both people).
 Future<void> showUserQr(BuildContext context, AppUser u) async {
   if (store.iAmMinor) {
-    showFailAlert(context, title: 'QR code is locked 🔒', message: 'QR codes unlock when you turn $kAdultAge.');
+    showFailAlert(context, title: 'QR Code is locked 🔒', message: 'QR Codes unlock when you turn $kAdultAge.');
     return;
   }
   await showDialog<void>(context: context, builder: (_) => _QrDialog(u));

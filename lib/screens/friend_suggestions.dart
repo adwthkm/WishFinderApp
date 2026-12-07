@@ -27,7 +27,7 @@ Future<List<AppUser>> loadSuggestions() async {
     for (final d in q.docs) {
       try {
         final u = AppUser.fromJson(d.data());
-        if (ok(u)) out.putIfAbsent(u.username, () => u);
+        if (ok(u) && u.showInSuggestions) out.putIfAbsent(u.username, () => u);
       } catch (_) {}
     }
   }

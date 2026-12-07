@@ -157,7 +157,7 @@ class _DailyTasksScreenState extends State<DailyTasksScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Bonus Spin', style: ts(14.5, w: FontWeight.w800)),
-            Text(spun ? 'Spun today — come back tomorrow' : (can ? 'You unlocked a spin! Win up to 1000 Coins' : 'Finish every task above to unlock the spin'), style: ts(11.5, c: can ? C.green : C.sub, w: FontWeight.w600)),
+            Text(spun ? 'Spin today — come back tomorrow' : (can ? 'You unlocked a spin! Win up to 1000 Coins' : 'Finish every task above to unlock the spin'), style: ts(11.5, c: can ? C.green : C.sub, w: FontWeight.w600)),
           ]),
         ),
         const SizedBox(width: 8),

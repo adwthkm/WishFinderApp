@@ -254,7 +254,7 @@ class _MemoryCardsScreenState extends State<MemoryCardsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My Birthday Memories')),
+        appBar: AppBar(title: const Text('BIRTHDAY MEMORIES')),
         body: Live((c) {
           final all = birthdayMemories();
           if (all.isEmpty) {

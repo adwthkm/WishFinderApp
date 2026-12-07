@@ -1,3 +1,4 @@
+import '../extra_links.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -160,6 +161,7 @@ class AboutWishFinderScreen extends StatelessWidget {
               _head('Legal'),
               _tile(context, Icons.privacy_tip_rounded, 'Privacy Policy', 'How we protect your data', kUrlPrivacy),
               _tile(context, Icons.gavel_rounded, 'Terms & Conditions', 'The rules of using the app', kUrlTerms, color: C.pinkDark),
+              _tile(context, Icons.copyright_rounded, 'Copyright', 'Copyright and content rights', kUrlCopyright),
               _tile(context, Icons.code_rounded, 'Open-Source Licenses', 'Software we are grateful for', kUrlLicenses),
               _head('Thanks'),
               _tile(context, Icons.favorite_rounded, 'Credits', 'The people and tools behind the app', kUrlCredits, color: C.pinkDark),

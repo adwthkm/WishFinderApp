@@ -248,6 +248,7 @@ abstract class _StoreBase extends ChangeNotifier {
     u.maritalStatus = 'Prefer Not to Say';
     u.lockName = true; // accounts under 18: the profile key is always ON
     u.lockId = true;
+    u.showInSuggestions = false;
   }
 
   /// For profile / settings edits: applies [f] to the local profile, then
@@ -453,6 +454,20 @@ abstract class _StoreBase extends ChangeNotifier {
       username
     ]);
     return users[username];
+  }
+
+  /// Reloads one profile (used when a profile opens, so a non-friend's changes are never stale).
+  Future<void> refreshUser(String username) async {
+    if (user == null || username == me.username) return;
+    try {
+      final d = await _db.collection('users').doc(username).get();
+      final data = d.data();
+      if (!d.exists || data == null) return;
+      _put(AppUser.fromJson(data));
+      notifyListeners();
+    } catch (e, s) {
+      reportError(e, s, where: 'refresh user');
+    }
   }
 
   bool isMissingUser(String username) => _missing.contains(username);
